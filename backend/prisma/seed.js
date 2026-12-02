@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
@@ -10,6 +11,20 @@ const __filename = fileURLToPath(import.meta.url);
 const prisma = new PrismaClient();
 
 export async function seedDatabase() {
+  const isProduction = process.env.NODE_ENV === 'production';
+  const productionAdminPassword = process.env.SEED_ADMIN_PASSWORD || '';
+
+  if (isProduction && productionAdminPassword.length < 32) {
+    throw new Error('SEED_ADMIN_PASSWORD must be set to at least 32 characters in production.');
+  }
+
+  if (isProduction) {
+    const existingUsers = await prisma.user.count();
+    if (existingUsers > 0) {
+      throw new Error('Refusing to reset a populated production database. The seed command deletes existing data.');
+    }
+  }
+
   console.log('[seed] Resetting relational tables for clean DataStraw Workforce seed...');
 
   // Delete in dependency-safe order
@@ -43,11 +58,15 @@ export async function seedDatabase() {
   await prisma.user.deleteMany();
 
   const passwordHashes = {
-    admin: await bcrypt.hash('Admin@123', 10),
-    manager: await bcrypt.hash('Manager@123', 10),
-    podLead: await bcrypt.hash('PodLead@123', 10),
-    teamLead: await bcrypt.hash('TeamLead@123', 10),
-    employee: await bcrypt.hash('Employee@123', 10),
+    admin: await bcrypt.hash(isProduction ? productionAdminPassword : 'Admin@123', 10),
+    ...(isProduction
+      ? {}
+      : {
+          manager: await bcrypt.hash('Manager@123', 10),
+          podLead: await bcrypt.hash('PodLead@123', 10),
+          teamLead: await bcrypt.hash('TeamLead@123', 10),
+          employee: await bcrypt.hash('Employee@123', 10),
+        }),
   };
 
   // 1. Shifts
@@ -207,7 +226,9 @@ export async function seedDatabase() {
   const opsManagerUser = await prisma.user.create({
     data: {
       email: 'ops.manager@datastraw.com',
-      passwordHash: passwordHashes.manager,
+      passwordHash: isProduction
+        ? await bcrypt.hash(randomBytes(32).toString('hex'), 10)
+        : passwordHashes.manager,
       fullName: 'Ananya Deshmukh',
       role: 'OPERATIONS_MANAGER',
       status: 'ACTIVE',
@@ -267,12 +288,13 @@ export async function seedDatabase() {
   const podLeadIds = {};
 
   for (const spec of employeeSpecs) {
-    const hash =
-      spec.role === 'POD_LEAD'
-        ? passwordHashes.podLead
-        : spec.role === 'TEAM_LEADER'
-        ? passwordHashes.teamLead
-        : passwordHashes.employee;
+    const hash = isProduction
+      ? await bcrypt.hash(randomBytes(32).toString('hex'), 10)
+      : spec.role === 'POD_LEAD'
+      ? passwordHashes.podLead
+      : spec.role === 'TEAM_LEADER'
+      ? passwordHashes.teamLead
+      : passwordHashes.employee;
 
     const user = await prisma.user.create({
       data: {

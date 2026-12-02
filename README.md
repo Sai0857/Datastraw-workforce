@@ -207,6 +207,9 @@ npm run build:frontend
 ```
 
 ### Demo Credentials
+
+These credentials are for local development only. Production seeding requires a private `SEED_ADMIN_PASSWORD`; other production seed accounts receive random passwords that are not printed.
+
 | Role | Email | Password |
 | :--- | :--- | :--- |
 | Super Admin | `admin@datastraw.com` | `Admin@123` |
@@ -239,9 +242,9 @@ Base URL: `/api` (All endpoints except `/health`, `/`, `/auth/login`, `/auth/for
 1. **PostgreSQL (Neon or Supabase)**: Provision a managed PostgreSQL database and copy the pooled/direct `DATABASE_URL`.
 2. **Backend (Render)**:
    - Connect GitHub repository using the included `render.yaml` Blueprint (rootDir: `backend`).
-   - Set `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL` (your Vercel URL), and optional `GEMINI_API_KEY` & `SMTP_*`.
+   - Set `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD` (a private random value of at least 32 characters), `FRONTEND_URL`, `CORS_ORIGIN`, and optional `GEMINI_API_KEY` & `SMTP_*`.
    - Build command runs `npm install && npx prisma generate && npx prisma migrate deploy`.
-   - Seed initial sample data once via Render Shell: `npm run db:seed`.
+   - Seed initial sample data once via Render Shell: `npm run db:seed`. Production seeding requires `SEED_ADMIN_PASSWORD` and refuses to run if the database already has users because the seed script clears existing data.
 3. **Frontend (Vercel)**:
    - Import the repository in Vercel with Root Directory set to `frontend` (Framework Preset: Vite).
    - Set `VITE_API_URL=https://<your-render-service>.onrender.com/api`.
