@@ -15,7 +15,9 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: CLIENT_URL
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGIN
         sync: false
       - key: GEMINI_API_KEY
         sync: false

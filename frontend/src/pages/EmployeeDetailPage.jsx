@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Mail, Phone, Building2, Calendar, Upload } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { employeeService } from '../services/workforceApi';
-import { extractErrorMessage } from '../services/api';
+import { extractErrorMessage, resolveAssetUrl } from '../services/api';
 import PageHeader from '../components/common/PageHeader';
 import StatusBadge from '../components/common/StatusBadge';
 import { SkeletonGrid } from '../components/common/LoadingState';
@@ -65,7 +65,7 @@ export default function EmployeeDetailPage() {
           <div className="flex items-center gap-4">
             {emp.profileImage ? (
               <img
-                src={emp.profileImage}
+                src={resolveAssetUrl(emp.profileImage)}
                 alt={emp.fullName}
                 className="w-16 h-16 rounded-2xl object-cover border border-slate-200"
               />

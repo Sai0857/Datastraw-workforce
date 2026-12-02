@@ -1,6 +1,19 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const rawApiUrl = (import.meta.env.VITE_API_URL || '/api').trim().replace(/\/+$/, '');
+const API_BASE_URL = rawApiUrl;
+const BACKEND_ORIGIN = rawApiUrl.startsWith('http')
+  ? rawApiUrl.replace(/\/api$/, '')
+  : '';
+
+export function resolveAssetUrl(assetPath) {
+  if (!assetPath) return '';
+  if (/^https?:\/\//i.test(assetPath) || assetPath.startsWith('data:')) {
+    return assetPath;
+  }
+  const normalized = assetPath.startsWith('/') ? assetPath : `/${assetPath}`;
+  return `${BACKEND_ORIGIN}${normalized}`;
+}
 
 export const api = axios.create({
   baseURL: API_BASE_URL,

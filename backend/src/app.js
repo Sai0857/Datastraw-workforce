@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { checkDatabaseHealth } from './config/database.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { apiWriteLimiter } from './middleware/rateLimit.js';
+import { ForbiddenError } from './utils/errors.js';
 import { sendSuccess } from './utils/response.js';
 
 import authRoutes from './routes/authRoutes.js';
@@ -48,10 +49,11 @@ export function createApp() {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || env.allowedOrigins.includes(origin)) {
+        const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
+        if (!origin || env.allowedOrigins.includes(cleanOrigin)) {
           return callback(null, true);
         }
-        return callback(new Error(`CORS blocked origin: ${origin}`));
+        return callback(new ForbiddenError(`CORS origin not allowed: ${origin}`));
       },
       credentials: true,
     })
@@ -59,6 +61,18 @@ export function createApp() {
 
   app.use(express.json({ limit: '5mb' }));
   app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+
+  if (env.nodeEnv !== 'test') {
+    app.use((req, res, next) => {
+      const started = Date.now();
+      res.on('finish', () => {
+        const ms = Date.now() - started;
+        console.log(`[http] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${ms}ms)`);
+      });
+      next();
+    });
+  }
+
   app.use('/uploads', express.static(uploadsDir));
 
   app.get('/api/health', async (_req, res) => {
@@ -66,6 +80,7 @@ export function createApp() {
     const statusCode = db.ok ? 200 : 503;
     return res.status(statusCode).json({
       success: db.ok,
+      message: db.ok ? 'DataStraw API is running' : 'DataStraw API database unavailable',
       service: 'datastraw-workforce-api',
       environment: env.nodeEnv,
       timestamp: new Date().toISOString(),

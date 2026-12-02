@@ -19,16 +19,37 @@ if (isProduction && !process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL must be set in production.');
 }
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+const rawOrigins = [
+  process.env.CORS_ORIGIN,
+  process.env.FRONTEND_URL,
+  process.env.CLIENT_URL,
+]
+  .filter(Boolean)
+  .join(',');
+
+const normalizedOrigins = rawOrigins
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+
+const allowedOrigins =
+  normalizedOrigins.length > 0
+    ? [...new Set(normalizedOrigins)]
+    : isProduction
+    ? []
+    : ['http://localhost:5173'];
+
+if (isProduction && allowedOrigins.length === 0) {
+  console.warn(
+    '[config] Warning: FRONTEND_URL / CORS_ORIGIN is not set in production. Browser CORS requests will be blocked.'
+  );
+}
 
 export const env = {
   nodeEnv,
   isProduction,
   port: Number(process.env.PORT || 5000),
-  clientUrl: allowedOrigins[0] || 'http://localhost:5173',
+  clientUrl: allowedOrigins[0] || '',
   allowedOrigins,
   databaseUrl:
     process.env.DATABASE_URL ||
@@ -40,12 +61,15 @@ export const env = {
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
   smtp: {
-    host: process.env.SMTP_HOST || '',
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === 'true',
-    user: process.env.SMTP_USER || '',
-    pass: process.env.SMTP_PASS || '',
-    from: process.env.SMTP_FROM || 'DataStraw Workforce <noreply@datastraw.local>',
+    host: process.env.SMTP_HOST || process.env.EMAIL_HOST || '',
+    port: Number(process.env.SMTP_PORT || process.env.EMAIL_PORT || 587),
+    secure: process.env.SMTP_SECURE === 'true' || process.env.EMAIL_SECURE === 'true',
+    user: process.env.SMTP_USER || process.env.EMAIL_USER || '',
+    pass: process.env.SMTP_PASS || process.env.EMAIL_PASSWORD || '',
+    from:
+      process.env.SMTP_FROM ||
+      process.env.EMAIL_FROM ||
+      'DataStraw Workforce <noreply@datastraw.local>',
   },
   pg: {
     port: Number(process.env.PG_PORT || 5432),

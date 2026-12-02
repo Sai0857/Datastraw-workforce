@@ -22,6 +22,7 @@ describe('Phase 1: Server and Database Health Check', () => {
     const res = await request(app).get('/api/health');
     assert.equal(res.status, 200);
     assert.equal(res.body.success, true);
+    assert.equal(res.body.message, 'DataStraw API is running');
     assert.equal(res.body.database.ok, true);
     assert.equal(res.body.database.status, 'connected');
   });

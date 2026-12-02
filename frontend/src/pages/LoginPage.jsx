@@ -15,13 +15,20 @@ const loginSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
-const DEMO_ACCOUNTS = [
-  { role: 'Super Admin', email: 'admin@datastraw.com', pass: 'Admin@123' },
-  { role: 'Operations Manager', email: 'ops.manager@datastraw.com', pass: 'Manager@123' },
-  { role: 'Pod Lead (Alpha)', email: 'pod.alpha@datastraw.com', pass: 'PodLead@123' },
-  { role: 'Team Leader', email: 'team.lead@datastraw.com', pass: 'TeamLead@123' },
-  { role: 'Employee (EMP005)', email: 'employee@datastraw.com', pass: 'Employee@123' },
-];
+const IS_DEV = import.meta.env.DEV;
+const SHOW_DEMO_PREVIEW = IS_DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+
+const DEMO_ACCOUNTS = IS_DEV
+  ? [
+      { role: 'Super Admin', email: 'admin@datastraw.com', pass: 'Admin@123' },
+      { role: 'Operations Manager', email: 'ops.manager@datastraw.com', pass: 'Manager@123' },
+      { role: 'Pod Lead (Alpha)', email: 'pod.alpha@datastraw.com', pass: 'PodLead@123' },
+      { role: 'Team Leader', email: 'team.lead@datastraw.com', pass: 'TeamLead@123' },
+      { role: 'Employee (EMP005)', email: 'employee@datastraw.com', pass: 'Employee@123' },
+    ]
+  : [
+      { role: 'Demo Employee (Read-Only / Self-Service)', email: 'employee@datastraw.com', pass: 'Employee@123' },
+    ];
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -42,7 +49,7 @@ export default function LoginPage() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: 'ops.manager@datastraw.com', password: '' },
+    defaultValues: { email: IS_DEV ? 'ops.manager@datastraw.com' : '', password: '' },
   });
 
   const onSubmit = async (values) => {
@@ -190,28 +197,31 @@ export default function LoginPage() {
             </form>
           </div>
 
-          {/* Quick Role Demo Access */}
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card p-5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#101828] dark:text-white mb-3">
-              <Sparkles className="w-4 h-4 text-[#06B6D4]" /> Quick Demo Credentials (Click to Autofill)
+          {/* Quick Role Demo Access (Full in dev, restricted non-admin demo in prod if enabled) */}
+          {SHOW_DEMO_PREVIEW && (
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#101828] dark:text-white mb-3">
+                <Sparkles className="w-4 h-4 text-[#06B6D4]" />{' '}
+                {IS_DEV ? 'Quick Demo Credentials (Dev Only)' : 'Limited Demo Access'}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    onClick={() => {
+                      setValue('email', acc.email);
+                      setValue('password', acc.pass);
+                    }}
+                    className="text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#2563EB] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition"
+                  >
+                    <p className="text-xs font-semibold text-[#101828] dark:text-white">{acc.role}</p>
+                    <p className="text-[11px] text-[#64748B] truncate">{acc.email}</p>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => {
-                    setValue('email', acc.email);
-                    setValue('password', acc.pass);
-                  }}
-                  className="text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#2563EB] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition"
-                >
-                  <p className="text-xs font-semibold text-[#101828] dark:text-white">{acc.role}</p>
-                  <p className="text-[11px] text-[#64748B] truncate">{acc.email}</p>
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
         </div>
       </div>
 
